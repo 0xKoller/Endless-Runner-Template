@@ -88,13 +88,10 @@ useFrame((_, delta) => {
 
 ## Orientation
 
-The correct Y rotation depends on the model's export orientation. Try in this order:
+The correct Y rotation of the model's is:
 - `[0, -Math.PI / 2, 0]` — model faces -X → rotated to face +Z  
-- `[0, Math.PI / 2, 0]` — model faces +X → rotated to face +Z
-- `[0, 0, 0]` — model faces +Z
-- `[0, Math.PI, 0]` — model faces -Z (toward camera)
 
-For a third-person runner (camera behind player), the player should face away from camera — test until back is visible.
+For a third-person runner (camera behind player), the player should face away from camera — test until the back of the character is visible.
 
 ## Known Pitfalls
 
