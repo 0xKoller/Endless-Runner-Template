@@ -63,7 +63,7 @@ export default function Road() {
   useFrame((_, delta) => {
     if (!segmentsRef.current) return
     const s = useGameStore.getState()
-    if (s.phase !== 'running' && s.phase !== 'sky') return
+    if (s.phase !== 'running') return
 
     const d = s.speed * Math.min(delta, 0.05)
 
@@ -74,13 +74,10 @@ export default function Road() {
       }
     })
 
-    // Fade road during sky phase using cached materials
-    const opacity = 1 - s.skyTransition
-    const transparent = s.skyTransition > 0
     const mats = materialsRef.current
     for (let i = 0, len = mats.length; i < len; i++) {
-      mats[i].opacity = opacity
-      mats[i].transparent = transparent
+      mats[i].opacity = 1
+      mats[i].transparent = false
     }
   })
 

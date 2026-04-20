@@ -3,9 +3,7 @@ import { WorldObject, Phase, Lane, PowerUpType } from './types'
 import {
   BASE_SPEED, MAX_SPEED, SPEED_INCREMENT, BOOST_MULTIPLIER,
   SHIELD_DURATION, MAGNET_DURATION, BOOST_DURATION,
-  SKY_PHASE_INTERVAL, SKY_PHASE_DURATION, STARTING_LIVES,
-  INVINCIBILITY_TIME, SPAWN_DISTANCE, DESPAWN_DISTANCE,
-  LANE_POSITIONS,
+  STARTING_LIVES, INVINCIBILITY_TIME, DESPAWN_DISTANCE,
 } from './constants'
 import { playSound } from './audio'
 
@@ -21,7 +19,6 @@ interface GameState {
   jumpTime: number
   slideTime: number
   playerY: number
-  skyVerticalPos: number
 
   coins: number
   distance: number
@@ -34,21 +31,15 @@ interface GameState {
   boost: number
   invincible: number
 
-  skyTimer: number
-  skyPhaseTimer: number
-  skyTransition: number // 0=ground, 1=sky, in between=transitioning
-
   obstacles: WorldObject[]
   coinObjects: WorldObject[]
   powerUps: WorldObject[]
-  cloudObstacles: WorldObject[]
 
   particles: { id: string; x: number; y: number; z: number; type: string; time: number }[]
 
   switchLane: (dir: -1 | 1) => void
   jump: () => void
   slide: () => void
-  moveVertical: (dir: -1 | 1) => void
   collectCoin: (id: string) => void
   collectPowerUp: (id: string, type: PowerUpType) => void
   hit: () => void
@@ -56,7 +47,6 @@ interface GameState {
   spawnObstacle: (obj: WorldObject) => void
   spawnCoin: (obj: WorldObject) => void
   spawnPowerUp: (obj: WorldObject) => void
-  spawnCloud: (obj: WorldObject) => void
   addParticle: (p: { x: number; y: number; z: number; type: string }) => void
   startGame: () => void
   reset: () => void
@@ -71,7 +61,6 @@ const initialState = {
   jumpTime: 0,
   slideTime: 0,
   playerY: 0.5,
-  skyVerticalPos: 0,
   coins: 0,
   distance: 0,
   lives: STARTING_LIVES,
@@ -81,13 +70,9 @@ const initialState = {
   magnet: 0,
   boost: 0,
   invincible: 0,
-  skyTimer: 0,
-  skyPhaseTimer: 0,
-  skyTransition: 0,
   obstacles: [] as WorldObject[],
   coinObjects: [] as WorldObject[],
   powerUps: [] as WorldObject[],
-  cloudObstacles: [] as WorldObject[],
   particles: [] as GameState['particles'],
 }
 
@@ -96,17 +81,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   switchLane: (dir) => {
     const state = get()
-    if (state.phase !== 'running' && state.phase !== 'sky') return
+    if (state.phase !== 'running') return
     const newLane = Math.max(-1, Math.min(1, state.targetLane + dir)) as Lane
     set({ targetLane: newLane })
   },
 
   jump: () => {
     const state = get()
-    if (state.phase === 'sky') {
-      state.moveVertical(1)
-      return
-    }
     if (state.phase !== 'running' || state.isJumping || state.isSliding) return
     set({ isJumping: true, jumpTime: 0 })
     playSound('jump')
@@ -114,20 +95,9 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   slide: () => {
     const state = get()
-    if (state.phase === 'sky') {
-      state.moveVertical(-1)
-      return
-    }
     if (state.phase !== 'running' || state.isJumping || state.isSliding) return
     set({ isSliding: true, slideTime: 0 })
     playSound('slide')
-  },
-
-  moveVertical: (dir) => {
-    const state = get()
-    if (state.phase !== 'sky') return
-    const newY = Math.max(-3, Math.min(3, state.skyVerticalPos + dir * 1.5))
-    set({ skyVerticalPos: newY })
   },
 
   collectCoin: (id) => {
@@ -174,7 +144,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   tick: (delta) => {
     const state = get()
-    if (state.phase !== 'running' && state.phase !== 'sky') return
+    if (state.phase !== 'running') return
 
     const clampedDelta = Math.min(delta, 0.05) // cap at 50ms
     const currentSpeed = state.speed
@@ -207,32 +177,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       updates.slideTime = state.slideTime + clampedDelta
     }
 
-    // Sky phase timer
-    if (state.phase === 'running') {
-      updates.skyTimer = state.skyTimer + clampedDelta
-      if (updates.skyTimer >= SKY_PHASE_INTERVAL) {
-        updates.phase = 'sky'
-        updates.skyTimer = 0
-        updates.skyPhaseTimer = SKY_PHASE_DURATION
-        updates.skyVerticalPos = 0
-        playSound('skyTransition')
-      }
-    } else if (state.phase === 'sky') {
-      updates.skyPhaseTimer = state.skyPhaseTimer - clampedDelta
-      // Transition progress
-      updates.skyTransition = Math.min(1, state.skyTransition + clampedDelta / 2)
-      if (updates.skyPhaseTimer <= 0) {
-        updates.phase = 'running'
-        updates.skyPhaseTimer = 0
-        playSound('skyTransition')
-      }
-    }
-
-    // Sky transition back to ground
-    if (state.phase === 'running' && state.skyTransition > 0) {
-      updates.skyTransition = Math.max(0, state.skyTransition - clampedDelta / 2)
-    }
-
     // Move obstacles toward player
     updates.obstacles = state.obstacles
       .map((o) => ({ ...o, z: o.z - currentSpeed * clampedDelta }))
@@ -246,10 +190,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       .map((p) => ({ ...p, z: p.z - currentSpeed * clampedDelta }))
       .filter((p) => p.z > DESPAWN_DISTANCE)
 
-    updates.cloudObstacles = state.cloudObstacles
-      .map((c) => ({ ...c, z: c.z - currentSpeed * clampedDelta }))
-      .filter((c) => c.z > DESPAWN_DISTANCE)
-
     // Decay particles
     updates.particles = state.particles
       .map((p) => ({ ...p, time: p.time + clampedDelta }))
@@ -261,7 +201,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   spawnObstacle: (obj) => set((s) => ({ obstacles: [...s.obstacles, obj] })),
   spawnCoin: (obj) => set((s) => ({ coinObjects: [...s.coinObjects, obj] })),
   spawnPowerUp: (obj) => set((s) => ({ powerUps: [...s.powerUps, obj] })),
-  spawnCloud: (obj) => set((s) => ({ cloudObstacles: [...s.cloudObstacles, obj] })),
 
   addParticle: (p) =>
     set((s) => ({

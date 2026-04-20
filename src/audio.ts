@@ -10,7 +10,7 @@ export function initAudio() {
   getCtx()
 }
 
-type SoundType = 'coin' | 'jump' | 'slide' | 'hit' | 'powerup' | 'skyTransition'
+type SoundType = 'coin' | 'jump' | 'slide' | 'hit' | 'powerup'
 
 export function playSound(type: SoundType) {
   try {
@@ -127,35 +127,6 @@ export function playSound(type: SoundType) {
           osc.connect(gain).connect(c.destination)
           osc.start(t)
           osc.stop(t + 0.25)
-        })
-        break
-      }
-      case 'skyTransition': {
-        // Ethereal sweep
-        const osc = c.createOscillator()
-        osc.type = 'sine'
-        osc.frequency.setValueAtTime(200, now)
-        osc.frequency.linearRampToValueAtTime(600, now + 1)
-        const gain = c.createGain()
-        gain.gain.setValueAtTime(0, now)
-        gain.gain.linearRampToValueAtTime(0.1, now + 0.3)
-        gain.gain.linearRampToValueAtTime(0, now + 1.5)
-        osc.connect(gain).connect(c.destination)
-        osc.start(now)
-        osc.stop(now + 1.5)
-        // Pad chord
-        const padNotes = [261, 329, 392] // C4, E4, G4
-        padNotes.forEach((freq) => {
-          const o = c.createOscillator()
-          const g = c.createGain()
-          o.type = 'triangle'
-          o.frequency.value = freq
-          g.gain.setValueAtTime(0, now)
-          g.gain.linearRampToValueAtTime(0.05, now + 0.5)
-          g.gain.linearRampToValueAtTime(0, now + 2)
-          o.connect(g).connect(c.destination)
-          o.start(now)
-          o.stop(now + 2)
         })
         break
       }

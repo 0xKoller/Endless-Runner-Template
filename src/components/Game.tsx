@@ -11,8 +11,6 @@ import Road from './Road'
 import Obstacle from './Obstacle'
 import Coin from './Coin'
 import PowerUp from './PowerUp'
-import SkyPhase from './SkyPhase'
-import CloudObstacle from './CloudObstacle'
 import Particles from './Particles'
 import GameLoop from '../systems/GameLoop'
 import SpawnManager from '../systems/SpawnManager'
@@ -22,7 +20,6 @@ function Scene() {
   const obstacles = useGameStore((s) => s.obstacles)
   const coinObjects = useGameStore((s) => s.coinObjects)
   const powerUps = useGameStore((s) => s.powerUps)
-  const cloudObstacles = useGameStore((s) => s.cloudObstacles)
   const phase = useGameStore((s) => s.phase)
 
   return (
@@ -34,10 +31,9 @@ function Scene() {
       <Road />
       <Shadows />
 
-      {(phase === 'running' || phase === 'sky' || phase === 'gameover') && <Bird />}
+      {(phase === 'running' || phase === 'gameover') && <Bird />}
 
-      {/* Ground obstacles — hide during sky phase */}
-      {phase !== 'sky' && obstacles.map((o) => (
+      {obstacles.map((o) => (
         <Obstacle key={o.id} data={o} />
       ))}
 
@@ -49,12 +45,6 @@ function Scene() {
       {/* Power-ups */}
       {powerUps.map((p) => (
         <PowerUp key={p.id} data={p} />
-      ))}
-
-      {/* Sky phase */}
-      <SkyPhase />
-      {cloudObstacles.map((c) => (
-        <CloudObstacle key={c.id} data={c} />
       ))}
 
       {/* Particles */}

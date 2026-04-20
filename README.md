@@ -1,6 +1,6 @@
-# Sky Runner
+# Bird Runner
 
-Sky Runner is a lightweight endless-runner template built with Vite, React, React Three Fiber, Three.js, and Zustand. You control a cartoon bird across three lanes, dodge obstacles, collect coins and power-ups, and periodically switch into a sky-flight phase with a different movement model.
+Bird Runner is a lightweight endless-runner template built with Vite, React, React Three Fiber, Three.js, and Zustand. You control a cartoon bird across three lanes, dodge obstacles, collect coins and power-ups.
 
 The project is designed as a small, readable starting point for arcade gameplay experiments in the browser. Geometry, effects, and audio are generated in code, so there are no external art or sound assets to manage.
 
@@ -8,7 +8,6 @@ The project is designed as a small, readable starting point for arcade gameplay 
 
 - Three-lane endless runner built in 3D with React Three Fiber
 - Ground running with jump and slide movement
-- Sky phase with vertical flight movement
 - Coins, lives, score distance, and temporary power-ups
 - Shield, magnet, and boost pickups
 - Procedural sound effects created with the Web Audio API
@@ -65,8 +64,8 @@ npm run preview
 
 - `Left` / `A`: move left
 - `Right` / `D`: move right
-- `Up` / `W` / `Space`: jump on the ground, move up in sky phase
-- `Down` / `S`: slide on the ground, move down in sky phase
+- `Up` / `W` / `Space`: jump
+- `Down` / `S`: slide
 - `Enter` / `Space`: start or restart from the menu screens
 
 ### Touch
@@ -75,15 +74,12 @@ npm run preview
 - Swipe left or right to change lanes
 - Swipe up to jump
 - Swipe down to slide
-- During sky phase, vertical swipes move the bird up or down
 
 ## Gameplay Notes
 
 - The run starts on the ground with three lanes.
 - Difficulty ramps with distance by tightening obstacle spacing and increasing speed.
-- About every 50 seconds, the game transitions into a sky phase.
-- Ground obstacles are replaced by cloud obstacles during sky phase.
-- Coins can appear in both phases.
+- Coins appear on the running track.
 - `shield` absorbs hits.
 - `magnet` pulls nearby coins in automatically.
 - `boost` increases forward speed temporarily.
@@ -106,8 +102,8 @@ src/
 
 If you want to adapt this template into your own game, the main extension points are:
 
-- `src/constants.ts`: change movement values, durations, spawn distances, colors, and phase timing
-- `src/store.ts`: add new abilities, scoring rules, game phases, or persistence
+- `src/constants.ts`: change movement values, durations, spawn distances, and colors
+- `src/store.ts`: add new abilities, scoring rules, or persistence
 - `src/systems/SpawnManager.tsx`: control obstacle patterns, coin formations, and power-up frequency
 - `src/systems/CollisionSystem.tsx`: tune hitboxes and add new interactions
 - `src/components/`: replace the bird, environment, road, obstacles, and effects

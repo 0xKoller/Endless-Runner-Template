@@ -7,7 +7,7 @@ export default function GameLoop() {
   // Tick the game state each frame — read from getState() to avoid re-renders
   useFrame((_, delta) => {
     const { phase, tick } = useGameStore.getState()
-    if (phase === 'running' || phase === 'sky') {
+    if (phase === 'running') {
       tick(delta)
     }
   })
@@ -77,7 +77,7 @@ export default function GameLoop() {
 
     const onTouchEnd = (e: TouchEvent) => {
       const p = useGameStore.getState().phase
-      if (p !== 'running' && p !== 'sky') return
+      if (p !== 'running') return
 
       const dx = e.changedTouches[0].clientX - touchStartX
       const dy = e.changedTouches[0].clientY - touchStartY

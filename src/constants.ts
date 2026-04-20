@@ -10,10 +10,6 @@ export const JUMP_HEIGHT = 2.5
 export const JUMP_DURATION = 0.6
 export const SLIDE_DURATION = 0.5
 
-export const SKY_PHASE_INTERVAL = 50 // seconds before sky phase
-export const SKY_PHASE_DURATION = 15 // seconds in sky
-export const SKY_TRANSITION_TIME = 2 // seconds for transition animation
-
 export const SHIELD_DURATION = 10
 export const MAGNET_DURATION = 8
 export const BOOST_DURATION = 5
@@ -56,5 +52,3 @@ export const COLORS = {
   cloud: '#FFFFFF',
   cloudShadow: '#D0D8E0',
 } as const
-
-export const SKY_VERTICAL_RANGE = 4 // how far up/down in sky phase

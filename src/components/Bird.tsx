@@ -31,9 +31,7 @@ export default function Bird() {
 
     // Y position
     let targetY = 0.5
-    if (s.phase === 'sky') {
-      targetY = 5 + s.skyVerticalPos
-    } else if (s.isJumping) {
+    if (s.isJumping) {
       const t = s.jumpTime / JUMP_DURATION
       if (t >= 1) {
         useGameStore.setState({ isJumping: false, jumpTime: 0 })
@@ -64,8 +62,8 @@ export default function Bird() {
 
     // Wing flapping
     if (leftWingRef.current && rightWingRef.current) {
-      const flapSpeed = s.phase === 'sky' ? 12 : (s.isJumping ? 15 : 8)
-      const flapAmount = s.phase === 'sky' ? 0.6 : (s.isJumping ? 0.8 : 0.3)
+      const flapSpeed = s.isJumping ? 15 : 8
+      const flapAmount = s.isJumping ? 0.8 : 0.3
       const flap = Math.sin(time * flapSpeed) * flapAmount
       leftWingRef.current.rotation.z = 0.3 + flap
       rightWingRef.current.rotation.z = -0.3 - flap
@@ -73,7 +71,7 @@ export default function Bird() {
 
     // Leg running animation
     if (leftLegRef.current && rightLegRef.current) {
-      if (!s.isJumping && !s.isSliding && s.phase !== 'sky') {
+      if (!s.isJumping && !s.isSliding) {
         const legSwing = Math.sin(time * 16) * 0.4
         leftLegRef.current.rotation.x = legSwing
         rightLegRef.current.rotation.x = -legSwing

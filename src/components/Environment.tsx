@@ -115,8 +115,8 @@ export default function Environment() {
   const grassMatRef = useRef<THREE.MeshStandardMaterial>(null)
 
   useFrame((_, delta) => {
-    const { phase, speed, skyTransition } = useGameStore.getState()
-    if (phase !== 'running' && phase !== 'sky') return
+    const { phase, speed } = useGameStore.getState()
+    if (phase !== 'running') return
     const d = speed * Math.min(delta, 0.05)
 
     // Scroll trees
@@ -139,10 +139,9 @@ export default function Environment() {
       })
     }
 
-    // Update grass opacity for sky transition
     if (grassMatRef.current) {
-      grassMatRef.current.opacity = 1 - skyTransition
-      grassMatRef.current.transparent = skyTransition > 0
+      grassMatRef.current.opacity = 1
+      grassMatRef.current.transparent = false
     }
   })
 

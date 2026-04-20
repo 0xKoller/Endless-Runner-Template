@@ -47,7 +47,7 @@ export default function HUD() {
   const boost = useGameStore((s) => s.boost)
   const phase = useGameStore((s) => s.phase)
 
-  if (phase !== 'running' && phase !== 'sky') return null
+  if (phase !== 'running') return null
 
   return (
     <div style={hudStyle}>
@@ -84,19 +84,6 @@ export default function HUD() {
       }}>
         {Math.floor(distance)}m
       </div>
-
-      {/* Sky phase indicator */}
-      {phase === 'sky' && (
-        <div style={{
-          position: 'absolute', top: 60, left: '50%',
-          transform: 'translateX(-50%)',
-          fontSize: 16, color: '#E8F0FF',
-          background: 'rgba(0,100,200,0.3)',
-          padding: '4px 16px', borderRadius: 12,
-        }}>
-          SKY PHASE
-        </div>
-      )}
 
       {/* Bottom center — power-up bars */}
       <div style={{
