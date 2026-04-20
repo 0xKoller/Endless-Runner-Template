@@ -158,8 +158,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get()
     if (state.invincible > 0 || state.boost > 0) return
     if (state.shield > 0) {
-      set({ invincible: INVINCIBILITY_TIME })
-      playSound('hit')
+      set({ shield: 0 })
       return
     }
     const newLives = state.lives - 1
