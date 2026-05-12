@@ -1,223 +1,45 @@
 import { create } from 'zustand'
-import { WorldObject, Phase, Lane, PowerUpType } from './types'
-import {
-  BASE_SPEED, MAX_SPEED, SPEED_INCREMENT, BOOST_MULTIPLIER,
-  SHIELD_DURATION, MAGNET_DURATION, BOOST_DURATION,
-  STARTING_LIVES, INVINCIBILITY_TIME, DESPAWN_DISTANCE,
-} from './constants'
-import { playSound } from './audio'
+import { gameRuntime, RuntimeSnapshot } from './runtime/GameRuntime'
+import { Phase } from './types'
 
-let objectId = 0
-export const nextId = () => `obj_${objectId++}`
-
-interface GameState {
-  phase: Phase
-  lane: Lane
-  targetLane: Lane
-  isJumping: boolean
-  isSliding: boolean
-  jumpTime: number
-  slideTime: number
-  playerY: number
-
-  coins: number
-  distance: number
-  lives: number
-  highScore: number
-
-  speed: number
-  shield: number
-  magnet: number
-  boost: number
-  invincible: number
-
-  obstacles: WorldObject[]
-  coinObjects: WorldObject[]
-  powerUps: WorldObject[]
-
-  particles: { id: string; x: number; y: number; z: number; type: string; time: number }[]
-
+interface GameState extends RuntimeSnapshot {
+  startGame: () => void
+  reset: () => void
   switchLane: (dir: -1 | 1) => void
   jump: () => void
   slide: () => void
-  collectCoin: (id: string) => void
-  collectPowerUp: (id: string, type: PowerUpType) => void
-  hit: () => void
-  tick: (delta: number) => void
-  spawnObstacle: (obj: WorldObject) => void
-  spawnCoin: (obj: WorldObject) => void
-  spawnPowerUp: (obj: WorldObject) => void
-  addParticle: (p: { x: number; y: number; z: number; type: string }) => void
-  startGame: () => void
-  reset: () => void
+  applyRuntimeSnapshot: (snapshot: RuntimeSnapshot) => void
 }
 
-const initialState = {
-  phase: 'menu' as Phase,
-  lane: 0 as Lane,
-  targetLane: 0 as Lane,
-  isJumping: false,
-  isSliding: false,
-  jumpTime: 0,
-  slideTime: 0,
-  playerY: 0.5,
-  coins: 0,
-  distance: 0,
-  lives: STARTING_LIVES,
-  highScore: 0,
-  speed: BASE_SPEED,
-  shield: 0,
-  magnet: 0,
-  boost: 0,
-  invincible: 0,
-  obstacles: [] as WorldObject[],
-  coinObjects: [] as WorldObject[],
-  powerUps: [] as WorldObject[],
-  particles: [] as GameState['particles'],
-}
+const initialSnapshot = gameRuntime.getSnapshot()
 
 export const useGameStore = create<GameState>((set, get) => ({
-  ...initialState,
-
-  switchLane: (dir) => {
-    const state = get()
-    if (state.phase !== 'running') return
-    const newLane = Math.max(-1, Math.min(1, state.targetLane + dir)) as Lane
-    set({ targetLane: newLane })
-  },
-
-  jump: () => {
-    const state = get()
-    if (state.phase !== 'running' || state.isJumping || state.isSliding) return
-    set({ isJumping: true, jumpTime: 0 })
-    playSound('jump')
-  },
-
-  slide: () => {
-    const state = get()
-    if (state.phase !== 'running' || state.isJumping || state.isSliding) return
-    set({ isSliding: true, slideTime: 0 })
-    playSound('slide')
-  },
-
-  collectCoin: (id) => {
-    set((state) => ({
-      coins: state.coins + 1,
-      coinObjects: state.coinObjects.map((c) =>
-        c.id === id ? { ...c, collected: true } : c
-      ),
-    }))
-    playSound('coin')
-  },
-
-  collectPowerUp: (id, type) => {
-    const updates: Partial<GameState> = {
-      powerUps: get().powerUps.filter((p) => p.id !== id),
-    }
-    if (type === 'shield') updates.shield = SHIELD_DURATION
-    if (type === 'magnet') updates.magnet = MAGNET_DURATION
-    if (type === 'boost') {
-      updates.boost = BOOST_DURATION
-      updates.speed = get().speed * BOOST_MULTIPLIER
-    }
-    set(updates)
-    playSound('powerup')
-  },
-
-  hit: () => {
-    const state = get()
-    if (state.invincible > 0 || state.boost > 0) return
-    if (state.shield > 0) {
-      set({ shield: 0 })
-      return
-    }
-    const newLives = state.lives - 1
-    if (newLives <= 0) {
-      const hs = Math.max(state.highScore, Math.floor(state.distance))
-      set({ lives: 0, phase: 'gameover', highScore: hs })
-      playSound('hit')
-    } else {
-      set({ lives: newLives, invincible: INVINCIBILITY_TIME })
-      playSound('hit')
-    }
-  },
-
-  tick: (delta) => {
-    const state = get()
-    if (state.phase !== 'running') return
-
-    const clampedDelta = Math.min(delta, 0.05) // cap at 50ms
-    const currentSpeed = state.speed
-    const updates: Partial<GameState> = {}
-
-    // Distance & speed
-    updates.distance = state.distance + currentSpeed * clampedDelta
-    if (state.boost <= 0) {
-      updates.speed = Math.min(MAX_SPEED, state.speed + SPEED_INCREMENT * clampedDelta)
-    }
-
-    // Power-up timers
-    if (state.shield > 0) updates.shield = Math.max(0, state.shield - clampedDelta)
-    if (state.magnet > 0) updates.magnet = Math.max(0, state.magnet - clampedDelta)
-    if (state.boost > 0) {
-      updates.boost = Math.max(0, state.boost - clampedDelta)
-      if (updates.boost === 0) {
-        updates.speed = Math.min(MAX_SPEED, BASE_SPEED + SPEED_INCREMENT * state.distance / currentSpeed)
-      }
-    }
-    if (state.invincible > 0) updates.invincible = Math.max(0, state.invincible - clampedDelta)
-
-    // Jump
-    if (state.isJumping) {
-      updates.jumpTime = state.jumpTime + clampedDelta
-    }
-
-    // Slide
-    if (state.isSliding) {
-      updates.slideTime = state.slideTime + clampedDelta
-    }
-
-    // Move obstacles toward player
-    updates.obstacles = state.obstacles
-      .map((o) => ({ ...o, z: o.z - currentSpeed * clampedDelta }))
-      .filter((o) => o.z > DESPAWN_DISTANCE)
-
-    updates.coinObjects = state.coinObjects
-      .map((c) => ({ ...c, z: c.z - currentSpeed * clampedDelta }))
-      .filter((c) => c.z > DESPAWN_DISTANCE && !c.collected)
-
-    updates.powerUps = state.powerUps
-      .map((p) => ({ ...p, z: p.z - currentSpeed * clampedDelta }))
-      .filter((p) => p.z > DESPAWN_DISTANCE)
-
-    // Decay particles
-    updates.particles = state.particles
-      .map((p) => ({ ...p, time: p.time + clampedDelta }))
-      .filter((p) => p.time < 1)
-
-    set(updates)
-  },
-
-  spawnObstacle: (obj) => set((s) => ({ obstacles: [...s.obstacles, obj] })),
-  spawnCoin: (obj) => set((s) => ({ coinObjects: [...s.coinObjects, obj] })),
-  spawnPowerUp: (obj) => set((s) => ({ powerUps: [...s.powerUps, obj] })),
-
-  addParticle: (p) =>
-    set((s) => ({
-      particles: [...s.particles, { ...p, id: nextId(), time: 0 }],
-    })),
+  ...initialSnapshot,
+  phase: 'menu' as Phase,
 
   startGame: () => {
-    objectId = 0
-    set({
-      ...initialState,
-      phase: 'running',
-      highScore: get().highScore,
-    })
+    gameRuntime.start(get().highScore)
+    set(gameRuntime.getSnapshot())
   },
 
   reset: () => {
-    objectId = 0
-    set({ ...initialState, highScore: get().highScore })
+    gameRuntime.reset(get().highScore)
+    set(gameRuntime.getSnapshot())
+  },
+
+  switchLane: (dir) => {
+    gameRuntime.switchLane(dir)
+  },
+
+  jump: () => {
+    gameRuntime.jump()
+  },
+
+  slide: () => {
+    gameRuntime.slide()
+  },
+
+  applyRuntimeSnapshot: (snapshot) => {
+    set(snapshot)
   },
 }))

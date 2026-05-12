@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { useGameStore } from '../store'
-import { LANE_POSITIONS, JUMP_HEIGHT, JUMP_DURATION, SLIDE_DURATION, COLORS, BIRD_Z } from '../constants'
+import { gameRuntime } from '../runtime/GameRuntime'
+import { LANE_POSITIONS, COLORS, BIRD_Z } from '../constants'
 
 export default function Bird() {
   const groupRef = useRef<THREE.Group>(null)
@@ -18,7 +18,7 @@ export default function Bird() {
     if (!groupRef.current || !bodyRef.current) return
 
     // Read transient values directly from store to avoid re-renders
-    const s = useGameStore.getState()
+    const s = gameRuntime.getPlayerState()
     const time = state.clock.elapsedTime
 
     // Lane position (smooth lerp)
@@ -30,22 +30,7 @@ export default function Bird() {
     )
 
     // Y position
-    let targetY = 0.5
-    if (s.isJumping) {
-      const t = s.jumpTime / JUMP_DURATION
-      if (t >= 1) {
-        useGameStore.setState({ isJumping: false, jumpTime: 0 })
-        targetY = 0.5
-      } else {
-        targetY = 0.5 + JUMP_HEIGHT * Math.sin(t * Math.PI)
-      }
-    } else if (s.isSliding) {
-      const t = s.slideTime / SLIDE_DURATION
-      if (t >= 1) {
-        useGameStore.setState({ isSliding: false, slideTime: 0 })
-      }
-      targetY = 0.25
-    }
+    const targetY = s.playerY
 
     groupRef.current.position.y = THREE.MathUtils.lerp(
       groupRef.current.position.y,

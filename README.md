@@ -13,7 +13,8 @@ The project is designed as a small, readable starting point for arcade gameplay 
 - Procedural sound effects created with the Web Audio API
 - Keyboard and touch controls for desktop and mobile
 - Centralized gameplay tuning through `src/constants.ts`
-- Simple Zustand store and isolated gameplay systems for spawning, collisions, and ticking
+- Performance-first runtime with fixed entity pools and instanced rendering
+- Lightweight Zustand store for UI snapshots and input actions
 
 ## Tech Stack
 
@@ -90,11 +91,13 @@ npm run preview
 ```text
 src/
   components/    3D scene objects and renderable gameplay entities
-  systems/       frame loop, spawning, and collision logic
+  runtime/       imperative gameplay simulation, pools, spawning, and collisions
+  systems/       frame loop that steps the runtime and publishes UI snapshots
   ui/            menu, HUD, and game-over overlays
   audio.ts       procedural sound generation
   constants.ts   gameplay tuning values and shared colors
-  store.ts       Zustand game state and actions
+  quality.ts     runtime quality and diagnostic query flags
+  store.ts       Zustand UI snapshot state and input actions
   types.ts       shared gameplay types
 ```
 
@@ -103,11 +106,21 @@ src/
 If you want to adapt this template into your own game, the main extension points are:
 
 - `src/constants.ts`: change movement values, durations, spawn distances, and colors
-- `src/store.ts`: add new abilities, scoring rules, or persistence
-- `src/systems/SpawnManager.tsx`: control obstacle patterns, coin formations, and power-up frequency
-- `src/systems/CollisionSystem.tsx`: tune hitboxes and add new interactions
-- `src/components/`: replace the bird, environment, road, obstacles, and effects
+- `src/runtime/GameRuntime.ts`: add new abilities, scoring rules, spawn patterns, hitboxes, or interactions
+- `src/store.ts`: add UI-facing state, actions, or persistence
+- `src/components/RuntimeEntities.tsx`: change instanced obstacle, coin, power-up, and particle rendering
+- `src/components/`: replace the bird, environment, road, and effects
 - `src/ui/`: restyle the menus and HUD or add more game feedback
+
+## Performance Guardrails
+
+- Moving gameplay entities should live in `GameRuntime` pools, not React state.
+- Repeated objects should use `InstancedMesh` or shared geometries/materials.
+- Avoid per-object lights. Use emissive materials or one shared effect light instead.
+- Keep shadows for important readable objects only. Contact shadows can be disabled with `?quality=low` or `?contactShadows=0`.
+- The canvas clamps device pixel ratio to `[1, 1.5]` for smoother desktop and mobile performance.
+- Open the game with `?perf=1` to show FPS, draw calls, triangle count, and active pool counts.
+- Current runtime caps: 48 obstacles, 120 coins, 12 power-ups, and 32 particle bursts with 8 particles each.
 
 ## Available Scripts
 

@@ -1,22 +1,39 @@
-import { useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { initAudio, playSound } from '../audio'
+import { gameRuntime } from '../runtime/GameRuntime'
 import { useGameStore } from '../store'
-import { initAudio } from '../audio'
+
+const UI_SNAPSHOT_INTERVAL = 0.1
 
 export default function GameLoop() {
-  // Tick the game state each frame — read from getState() to avoid re-renders
-  useFrame((_, delta) => {
-    const { phase, tick } = useGameStore.getState()
-    if (phase === 'running') {
-      tick(delta)
-    }
-  })
-
-  // Actions are stable references, safe to extract once
+  const publishSnapshot = useGameStore((s) => s.applyRuntimeSnapshot)
   const switchLane = useGameStore((s) => s.switchLane)
   const jump = useGameStore((s) => s.jump)
   const slide = useGameStore((s) => s.slide)
   const startGame = useGameStore((s) => s.startGame)
+  const snapshotTimerRef = useRef(0)
+
+  useFrame((_, delta) => {
+    gameRuntime.step(delta)
+
+    const events = gameRuntime.consumeEvents()
+    for (let i = 0; i < events.length; i++) {
+      if (events[i].type === 'sound') playSound(events[i].sound)
+    }
+
+    snapshotTimerRef.current += delta
+    const hasDirtySnapshot = gameRuntime.consumeSnapshotDirty()
+    const shouldPublish =
+      events.length > 0 ||
+      hasDirtySnapshot ||
+      (gameRuntime.isRunning() && snapshotTimerRef.current >= UI_SNAPSHOT_INTERVAL)
+
+    if (shouldPublish) {
+      snapshotTimerRef.current = 0
+      publishSnapshot(gameRuntime.getSnapshot())
+    }
+  })
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -57,7 +74,6 @@ export default function GameLoop() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown])
 
-  // Touch input
   useEffect(() => {
     let touchStartX = 0
     let touchStartY = 0
@@ -83,7 +99,7 @@ export default function GameLoop() {
       const dy = e.changedTouches[0].clientY - touchStartY
       const dt = Date.now() - touchStartTime
 
-      if (dt > 300) return // ignore long touches
+      if (dt > 300) return
 
       const absDx = Math.abs(dx)
       const absDy = Math.abs(dy)

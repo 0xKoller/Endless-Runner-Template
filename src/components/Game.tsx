@@ -8,18 +8,11 @@ import Environment from './Environment'
 import Shadows from './Shadows'
 import Bird from './Bird'
 import Road from './Road'
-import Obstacle from './Obstacle'
-import Coin from './Coin'
-import PowerUp from './PowerUp'
-import Particles from './Particles'
+import RuntimeEntities from './RuntimeEntities'
+import PerfOverlay from './PerfOverlay'
 import GameLoop from '../systems/GameLoop'
-import SpawnManager from '../systems/SpawnManager'
-import CollisionSystem from '../systems/CollisionSystem'
 
 function Scene() {
-  const obstacles = useGameStore((s) => s.obstacles)
-  const coinObjects = useGameStore((s) => s.coinObjects)
-  const powerUps = useGameStore((s) => s.powerUps)
   const phase = useGameStore((s) => s.phase)
 
   return (
@@ -33,27 +26,11 @@ function Scene() {
 
       {(phase === 'running' || phase === 'gameover') && <Bird />}
 
-      {obstacles.map((o) => (
-        <Obstacle key={o.id} data={o} />
-      ))}
-
-      {/* Coins */}
-      {coinObjects.map((c) => (
-        <Coin key={c.id} data={c} />
-      ))}
-
-      {/* Power-ups */}
-      {powerUps.map((p) => (
-        <PowerUp key={p.id} data={p} />
-      ))}
-
-      {/* Particles */}
-      <Particles />
+      <RuntimeEntities />
 
       {/* Systems */}
       <GameLoop />
-      <SpawnManager />
-      <CollisionSystem />
+      <PerfOverlay />
     </>
   )
 }
@@ -70,9 +47,11 @@ export default function Game() {
       }}
       gl={{
         antialias: true,
+        powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.1,
       }}
+      dpr={[1, 1.5]}
       style={{ width: '100%', height: '100%' }}
       onCreated={({ camera }) => {
         camera.lookAt(0, 1, 10)

@@ -1,6 +1,9 @@
 import { ContactShadows } from '@react-three/drei'
+import { QUALITY } from '../quality'
 
 export default function Shadows() {
+  if (!QUALITY.contactShadows) return null
+
   return (
     <ContactShadows
       position={[0, 0.01, 0]}

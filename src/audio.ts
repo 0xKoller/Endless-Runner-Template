@@ -10,7 +10,7 @@ export function initAudio() {
   getCtx()
 }
 
-type SoundType = 'coin' | 'jump' | 'slide' | 'hit' | 'powerup'
+export type SoundType = 'coin' | 'jump' | 'slide' | 'hit' | 'powerup'
 
 export function playSound(type: SoundType) {
   try {
